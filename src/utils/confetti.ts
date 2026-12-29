@@ -11,7 +11,7 @@ interface ConfettiParticle {
   alpha: number;
 }
 
-const COLORS = ['#F25C2A', '#FF9F1C', '#D93829', '#158066', '#FFD166', '#FFF1D6'];
+const COLORS = ['#D97757', '#C15F3C', '#E6CFC4', '#141413', '#B8B3A8'];
 
 export function launchConfetti(origin?: { x: number; y: number }): () => void {
   if (typeof window === 'undefined') return () => {};
@@ -45,18 +45,18 @@ export function launchConfetti(origin?: { x: number; y: number }): () => void {
   const startX = origin ? origin.x : width * 0.5;
   const startY = origin ? origin.y : height * 0.35;
 
-  const particles: ConfettiParticle[] = Array.from({ length: 48 }, () => {
-    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.45;
-    const speed = 4 + Math.random() * 6.5;
+  const particles: ConfettiParticle[] = Array.from({ length: 28 }, () => {
+    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.3;
+    const speed = 3.5 + Math.random() * 5.5;
     return {
-      x: startX + (Math.random() - 0.5) * 40,
-      y: startY + (Math.random() - 0.5) * 16,
+      x: startX + (Math.random() - 0.5) * 32,
+      y: startY + (Math.random() - 0.5) * 12,
       vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 1.5,
-      size: 6 + Math.random() * 5,
-      height: 4 + Math.random() * 4,
+      vy: Math.sin(angle) * speed - 1.2,
+      size: 5 + Math.random() * 4,
+      height: 3 + Math.random() * 3,
       rotation: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.28,
+      vRot: (Math.random() - 0.5) * 0.24,
       color: COLORS[Math.floor(Math.random() * COLORS.length)],
       alpha: 1,
     };
@@ -64,7 +64,7 @@ export function launchConfetti(origin?: { x: number; y: number }): () => void {
 
   let rafId = 0;
   const startTime = performance.now();
-  const duration = 1450;
+  const duration = 1250;
 
   const cleanup = () => {
     if (rafId) {
@@ -86,7 +86,7 @@ export function launchConfetti(origin?: { x: number; y: number }): () => void {
       p.x += p.vx;
       p.y += p.vy;
       p.rotation += p.vRot;
-      p.alpha = progress > 0.65 ? Math.max(0, 1 - (progress - 0.65) / 0.35) : 1;
+      p.alpha = progress > 0.6 ? Math.max(0, 1 - (progress - 0.6) / 0.4) : 1;
 
       ctx.save();
       ctx.globalAlpha = p.alpha;
