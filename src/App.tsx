@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { History, Trash2, UtensilsCrossed } from 'lucide-react';
 import restaurantsData from './data/restaurants.json';
+import { HoverCollapsible } from './components/HoverCollapsible';
 import { WeatherCard } from './components/WeatherCard';
 import { FilterCard } from './components/FilterCard';
 import { CandidatePoolCard } from './components/CandidatePoolCard';
 import { SlotMachineCard, type ReelState } from './components/SlotMachineCard';
-import { MobileActionBar } from './components/MobileActionBar';
 import {
   createInitialWeatherState,
   createManualWeather,
@@ -22,6 +21,7 @@ import {
   buildWeChatShareCopy,
   computeWeightedCandidates,
   filterRestaurants,
+  getRecommendationReason,
   pickWeightedRestaurant,
 } from './utils/decisionEngine';
 import { launchConfetti } from './utils/confetti';
@@ -164,11 +164,6 @@ export default function App() {
     setFilters((prev) => ({ ...prev, indoorOnly }));
   }, []);
 
-  const handleResetFilters = useCallback(() => {
-    setFilters(DEFAULT_FILTERS);
-    setAnnouncement('已重置筛选条件');
-  }, []);
-
   const handleToggleBlacklist = useCallback((id: string) => {
     setBlacklistedIds((prev) => {
       const next = new Set(prev);
@@ -221,20 +216,6 @@ export default function App() {
     setIsSpinning(true);
   }, [decision?.restaurant.id, eligibleRestaurants, isSpinning, rerollCount, weightedCandidates]);
 
-  const handleSpinAndScroll = useCallback(() => {
-    handleSpin();
-    const stage = document.getElementById('decision-stage');
-    if (stage) {
-      const prefersReducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)',
-      ).matches;
-      stage.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        block: 'start',
-      });
-    }
-  }, [handleSpin]);
-
   const handleSpinAnimationDone = useCallback((reelId: number) => {
     const pending = pendingOutcomeRef.current;
     if (!pending || pending.reelId !== reelId) return;
@@ -252,11 +233,16 @@ export default function App() {
       rect
         ? {
             x: rect.left + rect.width / 2,
-            y: Math.max(80, Math.min(window.innerHeight * 0.45, rect.top + 140)),
+            y: Math.max(80, Math.min(window.innerHeight * 0.45, rect.top + 120)),
           }
         : undefined,
     );
   }, []);
+
+  const recommendationReason = useMemo(() => {
+    if (!decision) return '';
+    return getRecommendationReason(decision.restaurant, weather);
+  }, [decision, weather]);
 
   const shareCopy = useMemo(() => {
     if (!decision) return '';
@@ -281,107 +267,109 @@ export default function App() {
         setCopied(false);
       }, 2500);
     } else {
-      setAnnouncement('自动复制失败，请长按或选中下方文案预览复制');
+      setAnnouncement('自动复制失败，请展开查看文案后手动复制');
     }
   }, [shareCopy]);
 
+  const blacklistedInMatchCount = matchedRestaurants.length - eligibleRestaurants.length;
+  const blacklistSummary =
+    blacklistedInMatchCount > 0
+      ? `已拉黑 ${blacklistedInMatchCount} 家 · 剩 ${eligibleRestaurants.length} 家`
+      : `全部 ${eligibleRestaurants.length} 家参与`;
+
+  const headerWeatherLabel =
+    weather.status === 'loading'
+      ? '天气获取中'
+      : weather.status === 'error'
+        ? '天气获取失败'
+        : `${Math.round(weather.temperature)}° ${weather.conditionLabel}`;
+
+  const weatherRowSummary =
+    weather.status === 'loading'
+      ? '获取中'
+      : weather.status === 'error'
+        ? '获取失败 · 移入切换'
+        : `${weather.isManualOverride ? '手动' : '实时'} · ${Math.round(weather.temperature)}° ${weather.conditionLabel}`;
+
+  const preferencesSummary = `室内限定：${filters.indoorOnly ? '开' : '关'}${
+    history.length > 0 ? ` · 记忆 ${history.length} 次` : ''
+  }`;
+
   return (
-    <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 pt-6 pb-28 sm:px-6 sm:pt-8 lg:pb-12">
+    <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-4 py-8 sm:px-6 sm:py-14">
       {/* Screen reader live region */}
       <div className="visually-hidden" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
 
-      {/* Header */}
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand text-white shadow-[0_6px_16px_-6px_rgba(242,92,42,0.65)]">
-            <UtensilsCrossed className="size-6" aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
-              传媒港吃什么
-            </h1>
-            <p className="mt-0.5 text-sm font-medium text-ink-soft">
-              上海徐汇 · 西岸传媒港午饭决策机
-            </p>
-          </div>
+      {/* Minimal Header */}
+      <header className="mb-6 flex items-baseline justify-between gap-4">
+        <div className="flex flex-wrap items-baseline gap-2.5">
+          <h1 className="font-serif text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            传媒港吃什么
+          </h1>
+          <span className="text-xs text-ink-muted">西岸传媒港</span>
         </div>
 
-        {history.length > 0 && (
-          <div className="flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-xs text-ink-soft">
-            <History className="size-3.5 text-citrus" aria-hidden="true" />
-            <span className="tabular-nums">已记忆近3天 {history.length} 次抽签</span>
-            <button
-              type="button"
-              onClick={handleClearHistory}
-              className="ml-1 inline-flex cursor-pointer items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 font-semibold text-ink-soft transition-colors hover:bg-brand-soft hover:text-brand-deep"
-            >
-              <Trash2 className="size-3" aria-hidden="true" />
-              清空
-            </button>
-          </div>
-        )}
+        <span className="shrink-0 text-xs text-ink-soft tabular-nums">
+          {headerWeatherLabel}
+        </span>
       </header>
 
-      {/* Main Bento Grid */}
-      <main className="grid flex-1 grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        <div className="flex flex-col gap-5 lg:col-span-7">
-          <WeatherCard
-            weather={weather}
-            onSelectManualWeather={handleSelectManualWeather}
-            onRefreshLive={() => void loadLiveWeather()}
-          />
-          <FilterCard
-            filters={filters}
-            weatherCondition={weather.condition}
-            onChangeGroupSize={handleChangeGroupSize}
-            onToggleIndoorOnly={handleToggleIndoorOnly}
-          />
-          <CandidatePoolCard
-            matchedRestaurants={matchedRestaurants}
-            blacklistedIds={blacklistedIds}
-            recentCounts={recentCounts}
-            onToggleBlacklist={handleToggleBlacklist}
-            onRestoreBlacklist={handleRestoreBlacklist}
-            onResetFilters={handleResetFilters}
-          />
-        </div>
+      {/* Single-Column Simplified Main Content */}
+      <main className="flex flex-col gap-4">
+        <SlotMachineCard
+          groupSize={filters.groupSize}
+          eligibleCount={eligibleRestaurants.length}
+          isSpinning={isSpinning}
+          reel={reel}
+          decision={decision}
+          rerollCount={rerollCount}
+          recommendationReason={recommendationReason}
+          shareCopy={shareCopy}
+          copied={copied}
+          onChangeGroupSize={handleChangeGroupSize}
+          onRestoreBlacklist={handleRestoreBlacklist}
+          onSpin={handleSpin}
+          onCopyShare={() => void handleCopyShare()}
+          onSpinAnimationDone={handleSpinAnimationDone}
+        />
 
-        <div className="lg:sticky lg:top-6 lg:col-span-5">
-          <SlotMachineCard
-            eligibleCount={eligibleRestaurants.length}
-            isSpinning={isSpinning}
-            reel={reel}
-            decision={decision}
-            rerollCount={rerollCount}
-            weather={weather}
-            shareCopy={shareCopy}
-            copied={copied}
-            onSpin={handleSpin}
-            onCopyShare={() => void handleCopyShare()}
-            onSpinAnimationDone={handleSpinAnimationDone}
-          />
+        {/* Hover-to-expand secondary settings */}
+        <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+          <HoverCollapsible label="今日拉黑" summary={blacklistSummary}>
+            <CandidatePoolCard
+              matchedRestaurants={matchedRestaurants}
+              blacklistedIds={blacklistedIds}
+              recentCounts={recentCounts}
+              onToggleBlacklist={handleToggleBlacklist}
+              onRestoreBlacklist={handleRestoreBlacklist}
+            />
+          </HoverCollapsible>
+
+          <HoverCollapsible label="天气播报与手动切换" summary={weatherRowSummary}>
+            <WeatherCard
+              weather={weather}
+              onSelectManualWeather={handleSelectManualWeather}
+              onRefreshLive={() => void loadLiveWeather()}
+            />
+          </HoverCollapsible>
+
+          <HoverCollapsible label="偏好与记录" summary={preferencesSummary}>
+            <FilterCard
+              indoorOnly={filters.indoorOnly}
+              historyCount={history.length}
+              onToggleIndoorOnly={handleToggleIndoorOnly}
+              onClearHistory={handleClearHistory}
+            />
+          </HoverCollapsible>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-xs text-ink-muted">
-        <p>
-          餐厅清单独立存放在 <code className="rounded bg-surface-muted px-1.5 py-0.5 text-ink-soft">src/data/restaurants.json</code>，随时自由增删私藏好店。
-        </p>
-        <p>祝西岸打工人今天干饭愉快，下午不犯困</p>
+      {/* Minimal Footer */}
+      <footer className="mt-8 text-center text-xs text-ink-muted">
+        备选数据位于 <code className="rounded bg-surface-subtle px-1.5 py-0.5 text-ink-soft">src/data/restaurants.json</code>
       </footer>
-
-      {/* Mobile Sticky Action Bar */}
-      <MobileActionBar
-        eligibleCount={eligibleRestaurants.length}
-        hasDecision={Boolean(decision)}
-        isSpinning={isSpinning}
-        copied={copied}
-        onSpinAndScroll={handleSpinAndScroll}
-        onCopyShare={() => void handleCopyShare()}
-      />
     </div>
   );
 }

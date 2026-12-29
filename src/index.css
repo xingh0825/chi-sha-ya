@@ -1,22 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --color-canvas: #FAF6F0;
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+
+  --color-canvas: #FAF9F5;
   --color-surface: #FFFFFF;
-  --color-surface-warm: #FFF8F1;
-  --color-surface-muted: #F5ECE1;
-  --color-line: #EDE3D6;
-  --color-ink: #1F1915;
-  --color-ink-soft: #5C5048;
-  --color-ink-muted: #78695F;
-  --color-brand: #F25C2A;
-  --color-brand-deep: #D93829;
-  --color-brand-soft: #FFEFE8;
-  --color-citrus: #FF9F1C;
-  --color-citrus-soft: #FFF4DD;
-  --color-indoor: #158066;
-  --color-indoor-soft: #E8F6F1;
+  --color-surface-subtle: #F3F1EA;
+  --color-line: #E5E2D9;
+  --color-line-strong: #D4D0C5;
+  --color-ink: #141413;
+  --color-ink-soft: #5E5D59;
+  --color-ink-muted: #87867F;
+  --color-accent: #D97757;
+  --color-accent-hover: #C15F3C;
+  --color-accent-ink: #A94D2D;
+  --color-accent-soft: #F7ECE6;
 }
 
 :root {
@@ -35,13 +34,6 @@ html {
   color: var(--color-ink);
   font-family: var(--font-sans);
   scroll-behavior: smooth;
-  scroll-padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
-}
-
-@media (min-width: 1024px) {
-  html {
-    scroll-padding-bottom: 2rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -54,10 +46,6 @@ body {
   margin: 0;
   min-block-size: 100dvb;
   background-color: var(--color-canvas);
-  background-image:
-    radial-gradient(circle at 8% 0%, rgba(255, 196, 130, 0.24) 0%, transparent 42%),
-    radial-gradient(circle at 96% 12%, rgba(242, 92, 42, 0.12) 0%, transparent 38%),
-    radial-gradient(circle at 50% 100%, rgba(255, 224, 178, 0.2) 0%, transparent 45%);
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
@@ -77,44 +65,28 @@ p, li {
 }
 
 :where(button:focus-visible, a:focus-visible) {
-  outline: 3px solid var(--color-brand-deep);
+  outline: 2px solid var(--color-accent-hover);
   outline-offset: 2px;
 }
 
-/* Bento Card Surface */
-.bento-card {
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: 1.5rem;
-  box-shadow:
-    0 2px 14px -4px rgba(102, 54, 24, 0.08),
-    0 1px 2px rgba(102, 54, 24, 0.04);
-}
-
-.bento-card-warm {
-  background: linear-gradient(180deg, #FFFFFF 0%, #FFF9F2 100%);
-  border: 1px solid #EBDAC7;
-  border-radius: 1.5rem;
-  box-shadow:
-    0 8px 28px -10px rgba(217, 56, 41, 0.14),
-    0 2px 6px rgba(102, 54, 24, 0.05);
-}
-
-/* Container-query adaptive Weather card */
-.weather-container {
-  container: weather-card / inline-size;
-}
-
-.weather-layout {
+/* Smooth CSS Grid height reveal for collapsible rows */
+.collapsible-content {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
+  grid-template-rows: 0fr;
 }
 
-@container weather-card (inline-size > 32rem) {
-  .weather-layout {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    align-items: stretch;
+.collapsible-content[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.collapsible-inner {
+  overflow: hidden;
+  min-block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .collapsible-content {
+    transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
@@ -129,7 +101,7 @@ p, li {
   margin: 0;
 }
 
-/* Radio pill/card focus visibility */
+/* Radio pill focus visibility */
 .radio-option {
   position: relative;
   display: flex;
@@ -137,21 +109,21 @@ p, li {
 }
 
 .radio-option:has(input:focus-visible) {
-  outline: 3px solid var(--color-brand-deep);
+  outline: 2px solid var(--color-accent-hover);
   outline-offset: 2px;
 }
 
 /* Native HTML switch control */
 input[type="checkbox"][switch] {
-  accent-color: var(--color-brand);
+  accent-color: var(--color-accent);
   margin: 0;
   cursor: pointer;
   flex-shrink: 0;
 }
 
 input[type="checkbox"][switch]:focus-visible {
-  outline: 3px solid var(--color-brand-deep);
-  outline-offset: 4px;
+  outline: 2px solid var(--color-accent-hover);
+  outline-offset: 3px;
 }
 
 /* Feature-detected pill toggle fallback for browsers without native <input switch> */
@@ -161,37 +133,36 @@ html[data-native-switch="false"] input[type="checkbox"][switch] {
   position: relative;
   display: inline-flex;
   align-items: center;
-  inline-size: 2.875rem;
-  block-size: 1.625rem;
-  min-block-size: 1.625rem;
-  min-inline-size: 2.875rem;
+  inline-size: 2.75rem;
+  block-size: 1.5rem;
+  min-block-size: 1.5rem;
+  min-inline-size: 2.75rem;
   padding: 0;
   border-radius: 9999px;
-  background-color: #ddd2c3;
-  border: 1px solid #cfc2b0;
-  box-shadow: inset 0 1px 2px rgba(31, 25, 21, 0.08);
+  background-color: #D8D4C9;
+  border: 1px solid #C7C2B6;
   box-sizing: border-box;
 }
 
 html[data-native-switch="false"] input[type="checkbox"][switch]::after {
   content: "";
   position: absolute;
-  inset: -9px -4px;
+  inset: -10px -4px;
 }
 
 html[data-native-switch="false"] input[type="checkbox"][switch]::before {
   content: "";
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
   border-radius: 9999px;
-  background-color: #ffffff;
-  box-shadow: 0 1px 3px rgba(31, 25, 21, 0.22);
+  background-color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.16);
   transform: translateX(2px);
 }
 
 html[data-native-switch="false"] input[type="checkbox"][switch]:checked {
-  background-color: var(--color-brand);
-  border-color: var(--color-brand-deep);
+  background-color: var(--color-accent);
+  border-color: var(--color-accent-hover);
 }
 
 html[data-native-switch="false"] input[type="checkbox"][switch]:checked::before {
@@ -232,102 +203,80 @@ html[data-native-switch="false"] input[type="checkbox"][switch]:checked::before 
 /* Slot Machine Viewport */
 .slot-viewport {
   position: relative;
-  block-size: 156px;
+  block-size: 138px;
   overflow: clip;
-  border-radius: 1.25rem;
-  background: linear-gradient(180deg, #FBF2E6 0%, #FFFDF9 50%, #FBF2E6 100%);
-  border: 1px solid #EBDCCB;
+  border-radius: 0.875rem;
+  background-color: var(--color-canvas);
+  border: 1px solid var(--color-line);
 }
 
 .slot-mask {
   block-size: 100%;
   overflow: clip;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 24%, black 76%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, black 24%, black 76%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 26%, black 74%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 26%, black 74%, transparent 100%);
 }
 
 .slot-row {
-  block-size: 52px;
+  block-size: 46px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-inline: 1.25rem;
+  padding-inline: 1rem;
   text-align: center;
   user-select: none;
 }
 
 .slot-highlight-band {
   position: absolute;
-  inset-inline: 0.625rem;
-  inset-block-start: 52px;
-  block-size: 52px;
-  border-radius: 0.875rem;
-  border: 1.5px solid rgba(242, 92, 42, 0.35);
-  background-color: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 2px 10px -4px rgba(242, 92, 42, 0.2);
+  inset-inline: 0.5rem;
+  inset-block-start: 46px;
+  block-size: 46px;
+  border-radius: 0.625rem;
+  border: 1px solid var(--color-line-strong);
+  background-color: var(--color-surface);
   pointer-events: none;
 }
 
-/* Tactile primary CTA button */
+/* Matte terracotta primary button */
 .cta-button {
-  background: linear-gradient(135deg, #F25C2A 0%, #D93829 100%);
+  background-color: var(--color-accent);
   color: #FFFFFF;
-  box-shadow:
-    0 6px 18px -6px rgba(217, 56, 41, 0.52),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+  border: 1px solid var(--color-accent-hover);
+  transition: background-color 140ms ease, transform 120ms ease;
 }
 
 .cta-button:hover:not(:disabled) {
-  filter: brightness(1.04);
-  box-shadow:
-    0 8px 22px -6px rgba(217, 56, 41, 0.58),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  background-color: var(--color-accent-hover);
 }
 
 .cta-button:active:not(:disabled) {
-  transform: scale(0.985);
+  transform: scale(0.99);
 }
 
 .cta-button:disabled {
-  background: #DFD5C8;
-  color: #78695F;
-  box-shadow: none;
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-line);
+  color: var(--color-ink-muted);
   cursor: not-allowed;
 }
 
 /* Result reveal animation (opt-in when reduced motion is not requested) */
 @media (prefers-reduced-motion: no-preference) {
   .result-reveal {
-    animation: result-pop 340ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: result-fade 280ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-@keyframes result-pop {
+@keyframes result-fade {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.985);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
-}
-
-/* Safe-area sticky mobile action bar */
-.mobile-action-bar {
-  position: fixed;
-  inset-inline: 0;
-  inset-block-end: 0;
-  z-index: 40;
-  padding-block-start: 0.625rem;
-  padding-block-end: max(0.75rem, env(safe-area-inset-bottom, 0px));
-  padding-inline-start: max(1rem, env(safe-area-inset-left, 0px));
-  padding-inline-end: max(1rem, env(safe-area-inset-right, 0px));
-  background: rgba(250, 246, 240, 0.9);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-top: 1px solid rgba(237, 227, 214, 0.9);
 }
 
 /* Visually hidden utility (WCAG accessible announcements) */
